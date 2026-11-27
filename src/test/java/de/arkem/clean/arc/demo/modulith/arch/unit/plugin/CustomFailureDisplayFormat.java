@@ -12,7 +12,7 @@ public class CustomFailureDisplayFormat implements FailureDisplayFormat {
     @Override
     public String formatFailure(HasDescription rule, FailureMessages failureMessages, Priority priority) {
         String failureDetails = failureMessages.stream()
-                .map(message -> message.replaceAll("<(?:\\w+\\.)+([A-Z][^>]*)>", "<$1>"))
+                .map(message -> message.replaceAll("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])", ""))
                 .collect(joining(lineSeparator()));
 
         return String.format("Architecture Violation [Priority: %s] - Rule '%s' was violated (%s):%n%s",
