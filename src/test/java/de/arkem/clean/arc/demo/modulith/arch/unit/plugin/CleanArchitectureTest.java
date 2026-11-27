@@ -19,7 +19,9 @@ public class CleanArchitectureTest {
                 .adapterOut("..adapter.out..")
                 .usecaseInteractor("..usecase.interactor..")
                 .useCaseIn("..usecase.in..")
-                .useCaseOut("..usecase.out..");
+                .useCaseOut("..usecase.out..")
+                .applicationService("..parts.catalog.application..")
+                .adapterOutUseCaseIn("..garage.order.adapter.out.vehicle..");
 
         rule.check(classes);
     }

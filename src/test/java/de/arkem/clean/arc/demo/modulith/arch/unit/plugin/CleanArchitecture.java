@@ -28,7 +28,7 @@ public final class CleanArchitecture implements ArchRule {
     private static final String SHARED_OUTPUT_ADAPTER_PATTERN = "shared.output.adapter";
     private static final String SUPPORTING_SERVICE_PATTERN = "supporting.service";
     private static final String EVENTS_PATTERN = "events";
-    private static final String ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN = "adapter.out.usecase.in";
+    private static final String ADAPTER_OUT_USE_CASE_IN_PATTERN = "adapter.out.usecase.in";
     private static final String APPLICATION_SERVICE_PATTERN = "application.service";
     private Optional<String> overriddenDescription;
 
@@ -58,7 +58,7 @@ public final class CleanArchitecture implements ArchRule {
     private boolean allRingsDeepCheck;
     private List<IgnoredDependency> ignoredDependencies;
     private List<String> ignoredPackageIdentifiers;
-    private List<String> adapterOutOfAdapterOutUseCaseIn;
+    private List<String> adapterOutUseCaseIn;
 
     //clean arc pattern template
     private CleanArchitectureCheck check;
@@ -87,7 +87,7 @@ public final class CleanArchitecture implements ArchRule {
         this.supportingService = new ArrayList<>();
         this.events = new ArrayList<>();
         this.applicationService = new ArrayList<>();
-        this.adapterOutOfAdapterOutUseCaseIn = new ArrayList<>();
+        this.adapterOutUseCaseIn = new ArrayList<>();
         this.sharedKernel = new ArrayList<>();
     }
 
@@ -110,7 +110,7 @@ public final class CleanArchitecture implements ArchRule {
                               List<String> sharedOutputAdapter,
                               List<String> ignoredPackageIdentifiers,
                               List<String> supportingService,
-                              List<String> adapterOutOfAdapterOutUseCaseIn,
+                              List<String> adapterOutUseCaseIn,
                               List<String> sharedKernel) {
         this(check);
         this.overriddenDescription = overriddenDescription;
@@ -131,7 +131,7 @@ public final class CleanArchitecture implements ArchRule {
         this.sharedOutputAdapter = sharedOutputAdapter;
         this.ignoredPackageIdentifiers = ignoredPackageIdentifiers;
         this.supportingService = supportingService;
-        this.adapterOutOfAdapterOutUseCaseIn = adapterOutOfAdapterOutUseCaseIn;
+        this.adapterOutUseCaseIn = adapterOutUseCaseIn;
         this.sharedKernel = sharedKernel;
     }
 
@@ -240,8 +240,8 @@ public final class CleanArchitecture implements ArchRule {
     @PublicAPI(
             usage = PublicAPI.Usage.ACCESS
     )
-    public CleanArchitecture adapterOutOfAdapterOutUseCaseIn(String... packageIdentifier) {
-        this.adapterOutOfAdapterOutUseCaseIn = List.of(packageIdentifier);
+    public CleanArchitecture adapterOutUseCaseIn(String... packageIdentifier) {
+        this.adapterOutUseCaseIn = List.of(packageIdentifier);
         return this;
     }
 
@@ -306,7 +306,7 @@ public final class CleanArchitecture implements ArchRule {
                 .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
                 .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
                 .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutOfAdapterOutUseCaseIn.toArray(new String[0]))
+                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
                 .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
                 .optionalLayer(APPLICATION_SERVICE_PATTERN).definedBy(applicationService.toArray(new String[0]))
                 .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
@@ -317,6 +317,7 @@ public final class CleanArchitecture implements ArchRule {
                         ADAPTER_IN,
                         ADAPTER_OUT,
                         USECASE_INTERACTOR,
+                        APPLICATION_SERVICE_PATTERN,
                         IGNORED_PACKAGES
                 )
                 .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
@@ -340,7 +341,7 @@ public final class CleanArchitecture implements ArchRule {
                         ADAPTER_IN,
                         USECASE_INTERACTOR,
                         IGNORED_PACKAGES,
-                        ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN,
+                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
                         EVENTS_PATTERN,
                         APPLICATION_SERVICE_PATTERN
                 )
@@ -384,10 +385,10 @@ public final class CleanArchitecture implements ArchRule {
                 .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
                 .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
                 .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutOfAdapterOutUseCaseIn.toArray(new String[0]))
+                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
                 .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
                 .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutOfAdapterOutUseCaseIn.toArray(new String[0]))
+                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
                 .whereLayer(DOMAIN_MODEL).mayOnlyBeAccessedByLayers(
                         DOMAIN_SERVICE,
                         USECASE_OUT,
@@ -395,7 +396,8 @@ public final class CleanArchitecture implements ArchRule {
                         ADAPTER,
                         USECASE_INTERACTOR,
                         IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN
+                        SHARED_OUTPUT_ADAPTER_PATTERN,
+                        APPLICATION_SERVICE_PATTERN
                 )
                 .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
                         USECASE_INTERACTOR,
@@ -413,7 +415,7 @@ public final class CleanArchitecture implements ArchRule {
                         USECASE_INTERACTOR,
                         DOMAIN_SERVICE,
                         IGNORED_PACKAGES,
-                        ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN,
+                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
                         EVENTS_PATTERN,
                         APPLICATION_SERVICE_PATTERN
                 )
@@ -457,17 +459,18 @@ public final class CleanArchitecture implements ArchRule {
                 .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
                 .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
                 .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutOfAdapterOutUseCaseIn.toArray(new String[0]))
+                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
                 .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
                 .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutOfAdapterOutUseCaseIn.toArray(new String[0]))
+                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
                 .whereLayer(DOMAIN_MODEL).mayOnlyBeAccessedByLayers(
                         DOMAIN_SERVICE,
                         USECASE,
                         ADAPTER,
                         USECASE_INTERACTOR,
                         IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN
+                        SHARED_OUTPUT_ADAPTER_PATTERN,
+                        APPLICATION_SERVICE_PATTERN
                 )
                 .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
                         USECASE_INTERACTOR,
@@ -488,7 +491,7 @@ public final class CleanArchitecture implements ArchRule {
                         USECASE_INTERACTOR,
                         DOMAIN_SERVICE,
                         IGNORED_PACKAGES,
-                        ADAPTER_OUT_OF_ADAPTER_OUT_USE_CASE_IN_PATTERN,
+                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
                         SHARED_OUTPUT_ADAPTER_PATTERN,
                         EVENTS_PATTERN,
                         APPLICATION_SERVICE_PATTERN
@@ -530,12 +533,14 @@ public final class CleanArchitecture implements ArchRule {
                         USECASE,
                         ADAPTER,
                         IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN
+                        SHARED_OUTPUT_ADAPTER_PATTERN,
+                        APPLICATION_SERVICE_PATTERN
                 )
                 .whereLayer(USECASE).mayOnlyBeAccessedByLayers(
                         ADAPTER,
                         DOMAIN,
                         IGNORED_PACKAGES,
+                        APPLICATION_SERVICE_PATTERN,
                         SHARED_OUTPUT_ADAPTER_PATTERN
                 )
                 .whereLayer(ADAPTER).mayNotBeAccessedByAnyLayer()
@@ -619,7 +624,7 @@ public final class CleanArchitecture implements ArchRule {
                 sharedOutputAdapter,
                 ignoredPackageIdentifiers,
                 supportingService,
-                adapterOutOfAdapterOutUseCaseIn,
+                adapterOutUseCaseIn,
                 sharedKernel);
     }
 
