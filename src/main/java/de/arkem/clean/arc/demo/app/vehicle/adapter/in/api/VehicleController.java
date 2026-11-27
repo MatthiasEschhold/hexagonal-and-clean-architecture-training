@@ -1,6 +1,7 @@
 package de.arkem.clean.arc.demo.app.vehicle.adapter.in.api;
 
 import de.arkem.clean.arc.demo.app.vehicle.adapter.in.api.resource.VehicleResource;
+import de.arkem.clean.arc.demo.app.vehicle.adapter.out.db.VehicleDbRepository;
 import de.arkem.clean.arc.demo.app.vehicle.domain.model.vehicle.LicensePlate;
 import de.arkem.clean.arc.demo.app.vehicle.domain.model.vehicle.Vehicle;
 import de.arkem.clean.arc.demo.app.vehicle.domain.model.vehicle.Vin;
