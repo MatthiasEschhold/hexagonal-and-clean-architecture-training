@@ -1,5 +1,6 @@
-package de.arkem.clean.arc.demo.app.garage.order.usecase.in;
+package de.arkem.clean.arc.demo.app.garage.order.usecase.interactor;
 
+import de.arkem.clean.arc.demo.app.garage.order.usecase.in.GarageOrderQuery;
 import de.arkem.clean.arc.demo.app.garage.order.usecase.out.GarageOrderDbQuery;
 import de.arkem.clean.arc.demo.app.garage.order.domain.model.GarageOrder;
 import de.arkem.clean.arc.demo.app.garage.order.domain.model.OrderNumber;
