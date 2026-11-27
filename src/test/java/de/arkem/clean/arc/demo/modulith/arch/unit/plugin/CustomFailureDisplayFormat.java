@@ -5,11 +5,14 @@ import com.tngtech.archunit.lang.FailureDisplayFormat;
 import com.tngtech.archunit.lang.FailureMessages;
 import com.tngtech.archunit.lang.Priority;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
@@ -35,6 +38,7 @@ public class CustomFailureDisplayFormat implements FailureDisplayFormat {
     static final String BETWEEN_MODULES = "Violation between domain modules";
     static final String WITHIN_MODULE = "Violation within one domain module";
 
+    private static final List<String> SOURCE_ROOTS = List.of("src/main/java", "src/test/java");
     private static final Set<String> LAYER_PACKAGES = Set.of("adapter", "domain", "usecase", "application");
     private static final Pattern PACKAGE_PREFIX = Pattern.compile("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])");
 
@@ -65,7 +69,8 @@ public class CustomFailureDisplayFormat implements FailureDisplayFormat {
         }
 
         String format(Set<String> members) {
-            return simpleName(origin) + " -> " + simpleName(target) + " : " + String.join(", ", members);
+            String line = simpleName(origin) + " -> " + simpleName(target) + " : " + String.join(", ", members);
+            return line + links(origin, target);
         }
     }
 
@@ -133,6 +138,31 @@ public class CustomFailureDisplayFormat implements FailureDisplayFormat {
             case "Field" -> "field " + name;
             default -> kind;
         };
+    }
+
+    /**
+     * Returns indented, project relative source paths of both classes, e.g.
+     * {@code src/main/java/.../VehicleController.java}. IDE terminals turn such paths into links that open
+     * the class. Classes whose source file is not found below the source roots are skipped.
+     */
+    private static String links(String... fullyQualifiedClassNames) {
+        StringBuilder links = new StringBuilder();
+        for (String fullyQualifiedClassName : fullyQualifiedClassNames) {
+            sourcePath(fullyQualifiedClassName)
+                    .ifPresent(path -> links.append(lineSeparator()).append("    ").append(path));
+        }
+        return links.toString();
+    }
+
+    private static Optional<String> sourcePath(String fullyQualifiedClassName) {
+        String simpleName = simpleName(fullyQualifiedClassName);
+        int lastDot = fullyQualifiedClassName.lastIndexOf('.');
+        String packagePath = lastDot < 0 ? "" : fullyQualifiedClassName.substring(0, lastDot).replace('.', '/') + "/";
+        String outerClassName = simpleName.contains("$") ? simpleName.substring(0, simpleName.indexOf('$')) : simpleName;
+        return SOURCE_ROOTS.stream()
+                .map(sourceRoot -> sourceRoot + "/" + packagePath + outerClassName + ".java")
+                .filter(relativePath -> Files.isRegularFile(Path.of(relativePath)))
+                .findFirst();
     }
 
     private static String simpleName(String fullyQualifiedClassName) {
