@@ -1,9 +1,10 @@
-package de.arkem.clean.arc.demo.modulith.arch.unit.plugin;
+package de.arkem.clean.arc.demo.modulith.arch.unit.plugin.report;
 
 import com.tngtech.archunit.base.HasDescription;
 import com.tngtech.archunit.lang.FailureDisplayFormat;
 import com.tngtech.archunit.lang.FailureMessages;
 import com.tngtech.archunit.lang.Priority;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.Layer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

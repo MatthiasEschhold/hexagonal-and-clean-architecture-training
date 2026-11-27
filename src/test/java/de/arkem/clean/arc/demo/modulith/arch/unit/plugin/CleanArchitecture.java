@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.CleanArchitectureRules;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.Layer;
+
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 /**
@@ -196,7 +199,7 @@ public final class CleanArchitecture implements ArchRule {
     }
 
     private LayeredArchitecture buildArchitecture() {
-        CleanArchitectureRules.ModeRules rules = CleanArchitectureRules.of(check);
+        CleanArchitectureRules.ModeRules rules = check.rules();
 
         LayeredArchitecture architecture = rules.consideringAllDependencies()
                 ? layeredArchitecture().consideringAllDependencies()

@@ -1,9 +1,11 @@
-package de.arkem.clean.arc.demo.modulith.arch.unit.plugin;
+package de.arkem.clean.arc.demo.modulith.arch.unit;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.CleanArchitecture;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.CleanArchitectureCheck;
 
 @AnalyzeClasses(packages = "de.arkem.clean.arc.demo.app",
         importOptions = {ImportOption.DoNotIncludeTests.class,

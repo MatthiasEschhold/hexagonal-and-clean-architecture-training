@@ -1,4 +1,4 @@
-package de.arkem.clean.arc.demo.modulith.arch.unit.plugin;
+package de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -6,21 +6,21 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import static de.arkem.clean.arc.demo.modulith.arch.unit.plugin.Layer.*;
+import static de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.Layer.*;
 
 /**
- * Layer definitions and access rules of every {@link CleanArchitectureCheck} mode.
+ * Layer definitions and access rules of every check mode, see {@code CleanArchitectureCheck}.
  * <p>
  * {@code accessibleFrom(target, accessors...)} lists the only layers that may access {@code target}.
  * Every layer used in a rule must be listed in {@code layers(...)} of the same mode, otherwise the mode
  * cannot be created (checked when this class is loaded, see {@link ModeRules}).
  */
-final class CleanArchitectureRules {
+public final class CleanArchitectureRules {
 
-    private static final ModeRules ALL_RINGS = allRings();
-    private static final ModeRules DOMAIN_AND_USECASE_RING = domainAndUseCaseRing();
-    private static final ModeRules DOMAIN_RING = domainRing();
-    private static final ModeRules RINGS_AS_LAYERS = ringsAsLayers();
+    public static final ModeRules ALL_RINGS = allRings();
+    public static final ModeRules DOMAIN_AND_USECASE_RING = domainAndUseCaseRing();
+    public static final ModeRules DOMAIN_RING = domainRing();
+    public static final ModeRules RINGS_AS_LAYERS = ringsAsLayers();
 
     private CleanArchitectureRules() {
     }
@@ -31,8 +31,8 @@ final class CleanArchitectureRules {
      * @param layers                     layers defined in this mode
      * @param accessibleFrom             target layer to the only layers that may access it (empty: no layer)
      */
-    record ModeRules(boolean consideringAllDependencies, List<Layer> layers, Map<Layer, List<Layer>> accessibleFrom) {
-        ModeRules {
+    public record ModeRules(boolean consideringAllDependencies, List<Layer> layers, Map<Layer, List<Layer>> accessibleFrom) {
+        public ModeRules {
             for (Map.Entry<Layer, List<Layer>> rule : accessibleFrom.entrySet()) {
                 List<Layer> used = new ArrayList<>(rule.getValue());
                 used.add(rule.getKey());
@@ -43,15 +43,6 @@ final class CleanArchitectureRules {
                 }
             }
         }
-    }
-
-    static ModeRules of(CleanArchitectureCheck check) {
-        return switch (check) {
-            case ARCHITECTURAL_EXPRESSIVE -> ALL_RINGS;
-            case DOMAIN_AND_USECASE_RING_ARCHITECTURAL_EXPRESSIVE -> DOMAIN_AND_USECASE_RING;
-            case DOMAIN_RING_ARCHITECTURAL_EXPRESSIVE -> DOMAIN_RING;
-            case RINGS_AS_LAYERS -> RINGS_AS_LAYERS;
-        };
     }
 
     private static final class Builder {

@@ -1,4 +1,4 @@
-package de.arkem.clean.arc.demo.modulith.arch.unit.plugin;
+package de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules;
 
 import java.util.List;
 
@@ -6,7 +6,7 @@ import java.util.List;
  * Layers of the clean architecture template. The {@link #layerName()} is the name used inside ArchUnit.
  * Core layers default to the package identifier equal to their name, pattern layers are empty until configured.
  */
-enum Layer {
+public enum Layer {
     DOMAIN_MODEL("domain.model", true),
     DOMAIN_SERVICE("domain.service", true),
     USECASE_INTERACTOR("usecase.interactor", true),
@@ -33,11 +33,11 @@ enum Layer {
         this.defaultPackageIdentifiers = defaultsToLayerName ? List.of(layerName) : List.of();
     }
 
-    String layerName() {
+    public String layerName() {
         return layerName;
     }
 
-    List<String> defaultPackageIdentifiers() {
+    public List<String> defaultPackageIdentifiers() {
         return defaultPackageIdentifiers;
     }
 }
