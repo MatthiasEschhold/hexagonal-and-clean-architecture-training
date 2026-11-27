@@ -8,7 +8,7 @@ import com.tngtech.archunit.junit.ArchTest;
 @AnalyzeClasses(packages = "de.arkem",
         importOptions = {ImportOption.DoNotIncludeTests.class,
                 ImportOption.DoNotIncludeJars.class})
-public class CleanArchitectureTemplateTest {
+public class CleanArchitectureTest {
 
     @ArchTest
     void clean_architecture_fitness_function(JavaClasses classes) {
