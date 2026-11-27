@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.report.ArchitectureReport;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.report.ArchitectureViolations;
+import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.report.RuleResult;
 import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.CleanArchitectureRules;
 import de.arkem.clean.arc.demo.modulith.arch.unit.plugin.rules.Layer;
 
@@ -25,6 +28,7 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
  * <p>
  * Create it with {@link #cleanArchitecture(CleanArchitectureCheck)} and configure the package identifiers of the
  * layers. The layers and access rules of each check mode are defined in {@link CleanArchitectureRules}.
+ * Every call of {@link #check(JavaClasses)} also updates the architecture report, see {@link ArchitectureReport}.
  * <pre>{@code
  * CleanArchitecture.cleanArchitecture(CleanArchitectureCheck.ARCHITECTURAL_EXPRESSIVE)
  *         .domainModel("..domain.model..")
@@ -159,7 +163,11 @@ public final class CleanArchitecture implements ArchRule {
 
     @Override
     public void check(JavaClasses classes) {
-        buildArchitecture().check(classes);
+        LayeredArchitecture architecture = buildArchitecture();
+        EvaluationResult result = architecture.evaluate(classes);
+        ArchitectureReport.record(new RuleResult(check.name(), getDescription(), classes.size(),
+                ArchitectureViolations.parse(result.getFailureReport().getDetails())));
+        architecture.check(classes);
     }
 
     @Override

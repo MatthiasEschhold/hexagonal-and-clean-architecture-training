@@ -21,3 +21,6 @@ site/
 *.ipr
 
 .DS_Store
+### Generated architecture report ###
+src/test/resources/archunit/architecture-report.html
+src/test/resources/archunit/architecture-report.md
