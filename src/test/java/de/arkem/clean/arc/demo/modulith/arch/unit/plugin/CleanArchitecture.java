@@ -1,634 +1,227 @@
 package de.arkem.clean.arc.demo.modulith.arch.unit.plugin;
 
-import com.tngtech.archunit.PublicAPI;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.properties.HasName;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.EvaluationResult;
-import com.tngtech.archunit.library.Architectures;
+import com.tngtech.archunit.library.Architectures.LayeredArchitecture;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+
+/**
+ * Fitness function for the clean architecture package template.
+ * <p>
+ * Create it with {@link #cleanArchitecture(CleanArchitectureCheck)} and configure the package identifiers of the
+ * layers. The layers and access rules of each check mode are defined in {@link CleanArchitectureRules}.
+ * <pre>{@code
+ * CleanArchitecture.cleanArchitecture(CleanArchitectureCheck.ARCHITECTURAL_EXPRESSIVE)
+ *         .domainModel("..domain.model..")
+ *         .adapterIn("..adapter.in..")
+ *         .applicationService("..parts.catalog.application..")
+ *         .check(classes);
+ * }</pre>
+ * Instances are immutable: every configuration method returns a new instance, so always continue with the
+ * returned value.
+ */
 public final class CleanArchitecture implements ArchRule {
 
-    private static final String DOMAIN_MODEL = "domain.model";
-    private static final String DOMAIN_SERVICE = "domain.service";
-    private static final String USECASE_INTERACTOR = "usecase.interactor";
-    private static final String ADAPTER_OUT = "adapter.out";
-    private static final String ADAPTER_IN = "adapter.in";
-    private static final String USECASE_IN = "usecase.in";
-    private static final String USECASE_OUT = "usecase.out";
-    private static final String DOMAIN = "domain";
-    private static final String USECASE = "usecase";
-    private static final String ADAPTER = "adapter";
-    public static final String IGNORED_PACKAGES = "ignored.packages";
-    //dependency patterns
-    private static final String SHARED_KERNEL_PATTERN = "shared.kernel";
-    private static final String SHARED_OUTPUT_ADAPTER_PATTERN = "shared.output.adapter";
-    private static final String SUPPORTING_SERVICE_PATTERN = "supporting.service";
-    private static final String EVENTS_PATTERN = "events";
-    private static final String ADAPTER_OUT_USE_CASE_IN_PATTERN = "adapter.out.usecase.in";
-    private static final String APPLICATION_SERVICE_PATTERN = "application.service";
-    private Optional<String> overriddenDescription;
-
-    private String domainModelPackageIdentifier;
-    private String domainServicePackageIdentifier;
-    private String usecaseInteractorPackageIdentifier;
-    private String adapterInPackageIdentifier;
-    private String adapterOutPackageIdentifier;
-    private String useCaseInPackageIdentifier;
-    private String useCaseOutPackageIdentifier;
-
-    private String useCasePackageIdentifier;
-    private String adapterPackageIdentifier;
-    private String domainPackageIdentifier;
-
-    //dependency
-    private List<String> sharedOutputAdapter;
-    private List<String> supportingService;
-    private List<String> sharedKernel;
-    private List<String> events;
-    private List<String> applicationService;
-
-    private boolean optionalLayers;
-
-    //check styles
-    private boolean allRingsDeepCheck;
-    private List<IgnoredDependency> ignoredDependencies;
-    private List<String> ignoredPackageIdentifiers;
-    private List<String> adapterOutUseCaseIn;
-
-    //clean arc pattern template
-    private CleanArchitectureCheck check;
-
-    /**
-     * @deprecated Use {@link #cleanArchitecture(CleanArchitectureCheck)} instead
-     */
-    private CleanArchitecture(CleanArchitectureCheck check) {
-        this.check = check;
-        this.domainModelPackageIdentifier = DOMAIN_MODEL;
-        this.domainServicePackageIdentifier = DOMAIN_SERVICE;
-        this.usecaseInteractorPackageIdentifier = USECASE_INTERACTOR;
-        this.adapterInPackageIdentifier = ADAPTER_IN;
-        this.adapterOutPackageIdentifier = ADAPTER_OUT;
-        this.useCaseInPackageIdentifier = USECASE_IN;
-        this.useCaseOutPackageIdentifier = USECASE_OUT;
-        this.useCasePackageIdentifier = USECASE;
-        this.domainPackageIdentifier = DOMAIN;
-        this.adapterPackageIdentifier = ADAPTER;
-        this.optionalLayers = true;
-        this.ignoredDependencies = new ArrayList();
-        this.overriddenDescription = Optional.empty();
-        this.ignoredPackageIdentifiers = new ArrayList<>();
-        this.sharedOutputAdapter = new ArrayList<>();
-        this.supportingService = new ArrayList<>();
-        this.events = new ArrayList<>();
-        this.applicationService = new ArrayList<>();
-        this.adapterOutUseCaseIn = new ArrayList<>();
-        this.sharedKernel = new ArrayList<>();
-    }
+    private final CleanArchitectureCheck check;
+    private final Optional<String> overriddenDescription;
+    private final Map<Layer, List<String>> packageIdentifiers;
+    private final List<IgnoredDependency> ignoredDependencies;
 
     private CleanArchitecture(CleanArchitectureCheck check,
                               Optional<String> overriddenDescription,
-                              String domainModelPackageIdentifier,
-                              String domainServicePackageIdentifier,
-                              String usecaseInteractorPackageIdentifier,
-                              String adapterInPackageIdentifier,
-                              String adapterOutPackageIdentifier,
-                              String useCaseInPackageIdentifier,
-                              String useCaseOutPackageIdentifier,
-                              String useCasePackageIdentifier,
-                              String adapterPackageIdentifier,
-                              String domainPackageIdentifier,
-                              boolean optionalLayers,
-                              boolean allRingsDeepCheck,
-                              List<IgnoredDependency> ignoredDependencies,
-                              List<String> sharedOutputAdapter,
-                              List<String> ignoredPackageIdentifiers,
-                              List<String> supportingService,
-                              List<String> adapterOutUseCaseIn,
-                              List<String> sharedKernel,
-                              List<String> events,
-                              List<String> applicationService) {
-        this(check);
+                              Map<Layer, List<String>> packageIdentifiers,
+                              List<IgnoredDependency> ignoredDependencies) {
+        this.check = check;
         this.overriddenDescription = overriddenDescription;
-        this.domainModelPackageIdentifier = domainModelPackageIdentifier;
-        this.domainServicePackageIdentifier = domainServicePackageIdentifier;
-        this.usecaseInteractorPackageIdentifier = usecaseInteractorPackageIdentifier;
-        this.adapterInPackageIdentifier = adapterInPackageIdentifier;
-        this.adapterOutPackageIdentifier = adapterOutPackageIdentifier;
-        this.useCaseInPackageIdentifier = useCaseInPackageIdentifier;
-        this.useCaseOutPackageIdentifier = useCaseOutPackageIdentifier;
-        this.useCasePackageIdentifier = useCasePackageIdentifier;
-        this.adapterPackageIdentifier = adapterPackageIdentifier;
-        this.domainPackageIdentifier = domainPackageIdentifier;
-        this.optionalLayers = optionalLayers;
-        this.allRingsDeepCheck = allRingsDeepCheck;
+        this.packageIdentifiers = packageIdentifiers;
         this.ignoredDependencies = ignoredDependencies;
-        this.sharedOutputAdapter = sharedOutputAdapter;
-        this.ignoredPackageIdentifiers = ignoredPackageIdentifiers;
-        this.supportingService = supportingService;
-        this.adapterOutUseCaseIn = adapterOutUseCaseIn;
-        this.sharedKernel = sharedKernel;
-        this.events = events;
-        this.applicationService = applicationService;
     }
 
     public static CleanArchitecture cleanArchitecture(CleanArchitectureCheck check) {
-        return new CleanArchitecture(check);
+        Map<Layer, List<String>> defaults = new EnumMap<>(Layer.class);
+        for (Layer layer : Layer.values()) {
+            defaults.put(layer, layer.defaultPackageIdentifiers());
+        }
+        return new CleanArchitecture(check, Optional.empty(), defaults, List.of());
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
+    // core layers (one package identifier each)
+
     public CleanArchitecture domainModel(String packageIdentifier) {
-        this.domainModelPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.DOMAIN_MODEL, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture domainService(String packageIdentifier) {
-        this.domainServicePackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.DOMAIN_SERVICE, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture usecaseInteractor(String packageIdentifier) {
-        this.usecaseInteractorPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.USECASE_INTERACTOR, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture adapterIn(String packageIdentifier) {
-        this.adapterInPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.ADAPTER_IN, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture adapterOut(String packageIdentifier) {
-        this.adapterOutPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.ADAPTER_OUT, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture useCaseIn(String packageIdentifier) {
-        this.useCaseInPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.USECASE_IN, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture useCaseOut(String packageIdentifier) {
-        this.useCaseOutPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.USECASE_OUT, packageIdentifier);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
-    public CleanArchitecture useCase(String packageIdentifier) {
-        this.useCasePackageIdentifier = packageIdentifier;
-        return this;
-    }
+    // ring layers, used by the ring based check modes
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
-    public CleanArchitecture adapter(String packageIdentifier) {
-        this.adapterPackageIdentifier = packageIdentifier;
-        return this;
-    }
-
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture domain(String packageIdentifier) {
-        this.domainPackageIdentifier = packageIdentifier;
-        return this;
+        return with(Layer.DOMAIN, packageIdentifier);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture supportingService(String... packageIdentifier) {
-        this.supportingService = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture useCase(String packageIdentifier) {
+        return with(Layer.USECASE, packageIdentifier);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture sharedOutputAdapter(String... packageIdentifier) {
-        this.sharedOutputAdapter = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture adapter(String packageIdentifier) {
+        return with(Layer.ADAPTER, packageIdentifier);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture sharedKernel(String... packageIdentifier) {
-        this.sharedKernel = List.of(packageIdentifier);
-        return this;
+    // pattern layers (several package identifiers, empty until configured)
+
+    public CleanArchitecture supportingService(String... packageIdentifiers) {
+        return with(Layer.SUPPORTING_SERVICE, packageIdentifiers);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture ignore(String... packageIdentifier) {
-        this.ignoredPackageIdentifiers = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture sharedOutputAdapter(String... packageIdentifiers) {
+        return with(Layer.SHARED_OUTPUT_ADAPTER, packageIdentifiers);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture adapterOutUseCaseIn(String... packageIdentifier) {
-        this.adapterOutUseCaseIn = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture sharedKernel(String... packageIdentifiers) {
+        return with(Layer.SHARED_KERNEL, packageIdentifiers);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture applicationService(String... packageIdentifier) {
-        this.applicationService = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture ignore(String... packageIdentifiers) {
+        return with(Layer.IGNORED_PACKAGES, packageIdentifiers);
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture events(String... packageIdentifier) {
-        this.events = List.of(packageIdentifier);
-        return this;
+    public CleanArchitecture adapterOutUseCaseIn(String... packageIdentifiers) {
+        return with(Layer.ADAPTER_OUT_USE_CASE_IN, packageIdentifiers);
     }
 
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
+    public CleanArchitecture applicationService(String... packageIdentifiers) {
+        return with(Layer.APPLICATION_SERVICE, packageIdentifiers);
+    }
+
+    public CleanArchitecture events(String... packageIdentifiers) {
+        return with(Layer.EVENTS, packageIdentifiers);
+    }
+
+    // ignored dependencies
+
     public CleanArchitecture ignoreDependency(Class<?> origin, Class<?> target) {
-        return this.ignoreDependency(JavaClass.Predicates.equivalentTo(origin), JavaClass.Predicates.equivalentTo(target));
+        return ignoreDependency(JavaClass.Predicates.equivalentTo(origin), JavaClass.Predicates.equivalentTo(target));
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
+    /**
+     * @param origin fully qualified class name of the accessing class
+     * @param target fully qualified class name of the accessed class
+     */
     public CleanArchitecture ignoreDependency(String origin, String target) {
-        return this.ignoreDependency(com.tngtech.archunit.core.domain.properties.HasName.Predicates.name(origin), com.tngtech.archunit.core.domain.properties.HasName.Predicates.name(target));
+        return ignoreDependency(HasName.Predicates.name(origin), HasName.Predicates.name(target));
     }
 
-    @PublicAPI(
-            usage = PublicAPI.Usage.ACCESS
-    )
-    public CleanArchitecture ignoreDependency(DescribedPredicate<? super JavaClass> origin, DescribedPredicate<? super JavaClass> target) {
-        this.ignoredDependencies.add(new IgnoredDependency(origin, target));
-        return this;
+    public CleanArchitecture ignoreDependency(DescribedPredicate<? super JavaClass> origin,
+                                              DescribedPredicate<? super JavaClass> target) {
+        List<IgnoredDependency> extended = new ArrayList<>(ignoredDependencies);
+        extended.add(new IgnoredDependency(origin, target));
+        return new CleanArchitecture(check, overriddenDescription, packageIdentifiers, List.copyOf(extended));
     }
 
-    private Architectures.LayeredArchitecture layeredArchitectureDelegate() {
-        Architectures.LayeredArchitecture layeredArchitecture = layeredArchitectureForCheck();
-        for (IgnoredDependency ignoredDependency : this.ignoredDependencies) {
-            layeredArchitecture = ignoredDependency.ignoreFor(layeredArchitecture);
-        }
-        return layeredArchitecture;
-    }
+    // ArchRule
 
-    private Architectures.LayeredArchitecture layeredArchitectureForCheck() {
-        if (this.check == CleanArchitectureCheck.RINGS_AS_LAYERS) {
-            return ringsAsLayers();
-        } else if (this.check == CleanArchitectureCheck.DOMAIN_AND_USECASE_RING_ARCHITECTURAL_EXPRESSIVE) {
-            return domainRingAndUseCaseRingArchitecturalExpressive();
-        } else if (this.check == CleanArchitectureCheck.DOMAIN_RING_ARCHITECTURAL_EXPRESSIVE) {
-            return domainRingArchitecturalExpressive();
-        } else {
-            return allRingsArchitecturalExpressive();
-        }
-    }
-
-    private Architectures.LayeredArchitecture allRingsArchitecturalExpressive() {
-        Architectures.LayeredArchitecture layeredArchitectureDelegate = Architectures.layeredArchitecture()
-                .consideringAllDependencies()
-                .layer(DOMAIN_MODEL).definedBy(this.domainModelPackageIdentifier)
-                .layer(DOMAIN_SERVICE).definedBy(this.domainServicePackageIdentifier)
-                .layer(USECASE_INTERACTOR).definedBy(this.usecaseInteractorPackageIdentifier)
-                .layer(ADAPTER_IN).definedBy(this.adapterInPackageIdentifier)
-                .layer(ADAPTER_OUT).definedBy(this.adapterOutPackageIdentifier)
-                .layer(USECASE_IN).definedBy(this.useCaseInPackageIdentifier)
-                .layer(USECASE_OUT).definedBy(this.useCaseOutPackageIdentifier)
-                .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
-                .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
-                .optionalLayer(APPLICATION_SERVICE_PATTERN).definedBy(applicationService.toArray(new String[0]))
-                .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
-                .whereLayer(DOMAIN_MODEL).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE_OUT,
-                        USECASE_IN,
-                        ADAPTER_IN,
-                        ADAPTER_OUT,
-                        USECASE_INTERACTOR,
-                        APPLICATION_SERVICE_PATTERN,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE_INTERACTOR).mayOnlyBeAccessedByLayers(
-                        USECASE_IN,
-                        USECASE_OUT,
-                        ADAPTER_IN, //erlaubt auch direkte Nutzung des Interactor ohne Use Case => Full Mapping
-                        ADAPTER_OUT, //erlaubt Nutzung eines Interactors, was nicht sinnvoll ist => Full Mapping
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(ADAPTER_IN).mayOnlyBeAccessedByLayers(
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(ADAPTER_OUT).mayOnlyBeAccessedByLayers(
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE_IN).mayOnlyBeAccessedByLayers(
-                        ADAPTER_IN,
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES,
-                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
-                        EVENTS_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(USECASE_OUT).mayOnlyBeAccessedByLayers(
-                        ADAPTER_OUT,
-                        USECASE_INTERACTOR,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_OUTPUT_ADAPTER_PATTERN).mayOnlyBeAccessedByLayers(
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SUPPORTING_SERVICE_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        DOMAIN_SERVICE,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_KERNEL_PATTERN).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE_OUT,
-                        USECASE_IN,
-                        ADAPTER_IN,
-                        ADAPTER_OUT,
-                        USECASE_INTERACTOR,
-                        DOMAIN_MODEL
-                )
-                .withOptionalLayers(true);
-
-        return layeredArchitectureDelegate.as(this.getDescription());
-    }
-
-    private Architectures.LayeredArchitecture domainRingAndUseCaseRingArchitecturalExpressive() {
-        Architectures.LayeredArchitecture layeredArchitectureDelegate = Architectures.layeredArchitecture()
-                .consideringOnlyDependenciesInLayers()
-                .layer(DOMAIN_MODEL).definedBy(this.domainModelPackageIdentifier)
-                .layer(DOMAIN_SERVICE).definedBy(this.domainServicePackageIdentifier)
-                .optionalLayer(USECASE_INTERACTOR).definedBy(this.usecaseInteractorPackageIdentifier)
-                .layer(USECASE_IN).definedBy(this.useCaseInPackageIdentifier)
-                .layer(USECASE_OUT).definedBy(this.useCaseOutPackageIdentifier)
-                .layer(ADAPTER).definedBy(this.adapterPackageIdentifier)
-                .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
-                .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
-                .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
-                .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
-                .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(APPLICATION_SERVICE_PATTERN).definedBy(applicationService.toArray(new String[0]))
-                .whereLayer(DOMAIN_MODEL).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE_OUT,
-                        USECASE_IN,
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE_INTERACTOR).mayOnlyBeAccessedByLayers(
-                        USECASE_IN,
-                        USECASE_OUT,
-                        ADAPTER,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE_IN).mayOnlyBeAccessedByLayers(
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        DOMAIN_SERVICE,
-                        IGNORED_PACKAGES,
-                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
-                        EVENTS_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(USECASE_OUT).mayOnlyBeAccessedByLayers(
-                        ADAPTER,
-                        DOMAIN_SERVICE,
-                        USECASE_INTERACTOR,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_OUTPUT_ADAPTER_PATTERN).mayOnlyBeAccessedByLayers(
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SUPPORTING_SERVICE_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        DOMAIN_SERVICE,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_KERNEL_PATTERN).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE_OUT,
-                        USECASE_IN,
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        DOMAIN_MODEL,
-                        IGNORED_PACKAGES
-                )
-                .withOptionalLayers(true);
-
-        return layeredArchitectureDelegate.as(this.getDescription());
-    }
-
-    private Architectures.LayeredArchitecture domainRingArchitecturalExpressive() {
-        Architectures.LayeredArchitecture layeredArchitectureDelegate = Architectures.layeredArchitecture()
-                .consideringOnlyDependenciesInLayers()
-                .layer(DOMAIN_MODEL).definedBy(this.domainModelPackageIdentifier)
-                .layer(DOMAIN_SERVICE).definedBy(this.domainServicePackageIdentifier)
-                .layer(ADAPTER).definedBy(this.adapterPackageIdentifier)
-                .optionalLayer(USECASE_INTERACTOR).definedBy(this.usecaseInteractorPackageIdentifier)
-                .layer(USECASE).definedBy(this.useCasePackageIdentifier)
-                .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
-                .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
-                .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(ADAPTER_OUT_USE_CASE_IN_PATTERN).definedBy(adapterOutUseCaseIn.toArray(new String[0]))
-                .optionalLayer(EVENTS_PATTERN).definedBy(events.toArray(new String[0]))
-                .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(APPLICATION_SERVICE_PATTERN).definedBy(applicationService.toArray(new String[0]))
-                .whereLayer(DOMAIN_MODEL).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE,
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(DOMAIN_SERVICE).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_OUTPUT_ADAPTER_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE,
-                        DOMAIN_MODEL,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE_INTERACTOR).mayOnlyBeAccessedByLayers(
-                        USECASE,
-                        ADAPTER,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(USECASE).mayOnlyBeAccessedByLayers(
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        DOMAIN_SERVICE,
-                        IGNORED_PACKAGES,
-                        ADAPTER_OUT_USE_CASE_IN_PATTERN,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        EVENTS_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(SHARED_OUTPUT_ADAPTER_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE,
-                        DOMAIN_MODEL,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SUPPORTING_SERVICE_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE_INTERACTOR,
-                        DOMAIN_SERVICE,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_KERNEL_PATTERN).mayOnlyBeAccessedByLayers(
-                        DOMAIN_SERVICE,
-                        USECASE,
-                        ADAPTER,
-                        USECASE_INTERACTOR,
-                        DOMAIN_MODEL,
-                        IGNORED_PACKAGES
-                )
-                .withOptionalLayers(true);
-
-        return layeredArchitectureDelegate.as(this.getDescription());
-    }
-
-    private Architectures.LayeredArchitecture ringsAsLayers() {
-        Architectures.LayeredArchitecture layeredArchitectureDelegate = Architectures.layeredArchitecture()
-                .consideringOnlyDependenciesInLayers()
-                .layer(DOMAIN).definedBy(this.domainPackageIdentifier)
-                .layer(USECASE).definedBy(this.useCasePackageIdentifier)
-                .layer(ADAPTER).definedBy(this.adapterPackageIdentifier)
-                .optionalLayer(IGNORED_PACKAGES).definedBy(ignoredPackageIdentifiers.toArray(new String[0]))
-                .optionalLayer(SHARED_OUTPUT_ADAPTER_PATTERN).definedBy(sharedOutputAdapter.toArray(new String[0]))
-                .optionalLayer(SHARED_KERNEL_PATTERN).definedBy(sharedKernel.toArray(new String[0]))
-                .optionalLayer(SUPPORTING_SERVICE_PATTERN).definedBy(supportingService.toArray(new String[0]))
-                .optionalLayer(APPLICATION_SERVICE_PATTERN).definedBy(applicationService.toArray(new String[0]))
-                .whereLayer(DOMAIN).mayOnlyBeAccessedByLayers(
-                        USECASE,
-                        ADAPTER,
-                        IGNORED_PACKAGES,
-                        SHARED_OUTPUT_ADAPTER_PATTERN,
-                        APPLICATION_SERVICE_PATTERN
-                )
-                .whereLayer(USECASE).mayOnlyBeAccessedByLayers(
-                        ADAPTER,
-                        DOMAIN,
-                        IGNORED_PACKAGES,
-                        APPLICATION_SERVICE_PATTERN,
-                        SHARED_OUTPUT_ADAPTER_PATTERN
-                )
-                .whereLayer(ADAPTER).mayNotBeAccessedByAnyLayer()
-                .whereLayer(SHARED_OUTPUT_ADAPTER_PATTERN).mayOnlyBeAccessedByLayers(
-                        USECASE,
-                        DOMAIN,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SUPPORTING_SERVICE_PATTERN).mayOnlyBeAccessedByLayers(
-                        DOMAIN,
-                        IGNORED_PACKAGES
-                )
-                .whereLayer(SHARED_KERNEL_PATTERN).mayOnlyBeAccessedByLayers(
-                        DOMAIN,
-                        USECASE,
-                        ADAPTER,
-                        IGNORED_PACKAGES
-                )
-                .withOptionalLayers(true);
-
-        return layeredArchitectureDelegate.as(this.getDescription());
-    }
-
+    @Override
     public void check(JavaClasses classes) {
-        this.layeredArchitectureDelegate().check(classes);
+        buildArchitecture().check(classes);
     }
 
+    @Override
+    public EvaluationResult evaluate(JavaClasses classes) {
+        return buildArchitecture().evaluate(classes);
+    }
+
+    @Override
     public ArchRule because(String reason) {
         return Factory.withBecause(this, reason);
     }
 
+    /**
+     * Has no effect: all layers are always optional, so empty layers never fail the rule.
+     */
     @Override
     public ArchRule allowEmptyShould(boolean allowEmptyShould) {
-        this.optionalLayers = allowEmptyShould;
         return this;
     }
 
+    @Override
     public CleanArchitecture as(String newDescription) {
-        return new CleanArchitecture(this.check,
-                Optional.of(newDescription),
-                domainModelPackageIdentifier,
-                domainServicePackageIdentifier,
-                usecaseInteractorPackageIdentifier,
-                adapterInPackageIdentifier,
-                adapterOutPackageIdentifier,
-                useCaseInPackageIdentifier,
-                useCaseOutPackageIdentifier,
-                useCasePackageIdentifier,
-                adapterPackageIdentifier,
-                domainPackageIdentifier,
-                optionalLayers,
-                allRingsDeepCheck,
-                new ArrayList<>(ignoredDependencies),
-                sharedOutputAdapter,
-                ignoredPackageIdentifiers,
-                supportingService,
-                adapterOutUseCaseIn,
-                sharedKernel,
-                events,
-                applicationService);
+        return new CleanArchitecture(check, Optional.of(newDescription), packageIdentifiers, ignoredDependencies);
     }
 
-    public EvaluationResult evaluate(JavaClasses classes) {
-        return this.layeredArchitectureDelegate().evaluate(classes);
-    }
-
+    @Override
     public String getDescription() {
-        if (this.overriddenDescription.isPresent()) {
-            return (String) this.overriddenDescription.get();
-        } else {
-            return "Clean architecture fitness function in mode " + check.toString();
-        }
+        return overriddenDescription.orElseGet(() -> "Clean architecture fitness function in mode " + check);
     }
 
-    private static class IgnoredDependency {
-        private final DescribedPredicate<? super JavaClass> origin;
-        private final DescribedPredicate<? super JavaClass> target;
+    // implementation
 
-        IgnoredDependency(DescribedPredicate<? super JavaClass> origin, DescribedPredicate<? super JavaClass> target) {
-            this.origin = origin;
-            this.target = target;
-        }
-
-        Architectures.LayeredArchitecture ignoreFor(Architectures.LayeredArchitecture layeredArchitecture) {
-            return layeredArchitecture.ignoreDependency(this.origin, this.target);
-        }
+    private CleanArchitecture with(Layer layer, String... identifiers) {
+        Map<Layer, List<String>> changed = new EnumMap<>(packageIdentifiers);
+        changed.put(layer, List.of(identifiers));
+        return new CleanArchitecture(check, overriddenDescription, Collections.unmodifiableMap(changed), ignoredDependencies);
     }
 
+    private LayeredArchitecture buildArchitecture() {
+        CleanArchitectureRules.ModeRules rules = CleanArchitectureRules.of(check);
+
+        LayeredArchitecture architecture = rules.consideringAllDependencies()
+                ? layeredArchitecture().consideringAllDependencies()
+                : layeredArchitecture().consideringOnlyDependenciesInLayers();
+
+        for (Layer layer : rules.layers()) {
+            architecture = architecture.optionalLayer(layer.layerName())
+                    .definedBy(packageIdentifiers.get(layer).toArray(new String[0]));
+        }
+        for (Map.Entry<Layer, List<Layer>> rule : rules.accessibleFrom().entrySet()) {
+            String target = rule.getKey().layerName();
+            String[] accessors = rule.getValue().stream().map(Layer::layerName).toArray(String[]::new);
+            architecture = accessors.length == 0
+                    ? architecture.whereLayer(target).mayNotBeAccessedByAnyLayer()
+                    : architecture.whereLayer(target).mayOnlyBeAccessedByLayers(accessors);
+        }
+
+        architecture = architecture.withOptionalLayers(true).as(getDescription());
+        for (IgnoredDependency ignoredDependency : ignoredDependencies) {
+            architecture = architecture.ignoreDependency(ignoredDependency.origin(), ignoredDependency.target());
+        }
+        return architecture;
+    }
+
+    private record IgnoredDependency(DescribedPredicate<? super JavaClass> origin,
+                                     DescribedPredicate<? super JavaClass> target) {
+    }
 }
