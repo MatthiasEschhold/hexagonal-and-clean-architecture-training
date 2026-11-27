@@ -43,7 +43,6 @@ public final class CleanArchitecture implements ArchRule {
     private String useCasePackageIdentifier;
     private String adapterPackageIdentifier;
     private String domainPackageIdentifier;
-    private Map<String, String> adapterPackageIdentifiers;
 
     //dependency
     private List<String> sharedOutputAdapter;
@@ -78,7 +77,6 @@ public final class CleanArchitecture implements ArchRule {
         this.useCasePackageIdentifier = USECASE;
         this.domainPackageIdentifier = DOMAIN;
         this.adapterPackageIdentifier = ADAPTER;
-        this.adapterPackageIdentifiers = new LinkedHashMap<>();
         this.optionalLayers = true;
         this.ignoredDependencies = new ArrayList();
         this.overriddenDescription = Optional.empty();
@@ -103,7 +101,6 @@ public final class CleanArchitecture implements ArchRule {
                               String useCasePackageIdentifier,
                               String adapterPackageIdentifier,
                               String domainPackageIdentifier,
-                              Map<String, String> adapterPackageIdentifiers,
                               boolean optionalLayers,
                               boolean allRingsDeepCheck,
                               List<IgnoredDependency> ignoredDependencies,
@@ -126,7 +123,6 @@ public final class CleanArchitecture implements ArchRule {
         this.useCasePackageIdentifier = useCasePackageIdentifier;
         this.adapterPackageIdentifier = adapterPackageIdentifier;
         this.domainPackageIdentifier = domainPackageIdentifier;
-        this.adapterPackageIdentifiers = adapterPackageIdentifiers;
         this.optionalLayers = optionalLayers;
         this.allRingsDeepCheck = allRingsDeepCheck;
         this.ignoredDependencies = ignoredDependencies;
@@ -200,12 +196,6 @@ public final class CleanArchitecture implements ArchRule {
     @PublicAPI(usage = PublicAPI.Usage.ACCESS)
     public CleanArchitecture domain(String packageIdentifier) {
         this.domainPackageIdentifier = packageIdentifier;
-        return this;
-    }
-
-    @PublicAPI(usage = PublicAPI.Usage.ACCESS)
-    public CleanArchitecture adapter(String name, String packageIdentifier) {
-        this.adapterPackageIdentifiers.put(name, packageIdentifier);
         return this;
     }
 
@@ -576,32 +566,6 @@ public final class CleanArchitecture implements ArchRule {
         return layeredArchitectureDelegate.as(this.getDescription());
     }
 
-    private void enrichWithAdapters(Architectures.LayeredArchitecture layeredArchitectureDelegate, Map<String, String> packageIdentifiers) {
-        Iterator var2;
-        Map.Entry adapter;
-        String adapterLayer;
-        for (var2 = packageIdentifiers.entrySet().iterator(); var2.hasNext(); layeredArchitectureDelegate = layeredArchitectureDelegate.layer(adapterLayer).definedBy((String[]) adapter.getValue()).whereLayer(adapterLayer).mayNotBeAccessedByAnyLayer()) {
-            adapter = (Map.Entry) var2.next();
-            adapterLayer = this.getAdapterLayer((String) adapter.getKey());
-        }
-    }
-
-    private String[] concatenateAll(Collection<String[]> arrays) {
-        List<String> resultList = new ArrayList();
-        Iterator var3 = arrays.iterator();
-
-        while (var3.hasNext()) {
-            String[] array = (String[]) var3.next();
-            resultList.addAll(Arrays.asList(array));
-        }
-
-        return (String[]) resultList.toArray(new String[0]);
-    }
-
-    private String getAdapterLayer(String name) {
-        return String.format("%s %s", name, "adapter");
-    }
-
     public void check(JavaClasses classes) {
         this.layeredArchitectureDelegate().check(classes);
     }
@@ -629,7 +593,6 @@ public final class CleanArchitecture implements ArchRule {
                 useCasePackageIdentifier,
                 adapterPackageIdentifier,
                 domainPackageIdentifier,
-                adapterPackageIdentifiers,
                 optionalLayers,
                 allRingsDeepCheck,
                 new ArrayList<>(ignoredDependencies),
