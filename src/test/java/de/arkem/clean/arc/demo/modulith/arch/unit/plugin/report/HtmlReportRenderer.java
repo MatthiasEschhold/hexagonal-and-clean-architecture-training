@@ -1,6 +1,5 @@
 package de.arkem.clean.arc.demo.modulith.arch.unit.plugin.report;
 
-import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
